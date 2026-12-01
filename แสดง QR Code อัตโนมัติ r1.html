@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>แสดง QR Code อัตโนมัติ</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+:root{--bg:#f6f7f9;--fg:#1a1d21;--card:#fff;--bd:#d9dde3;--ac:#0b6bcb;--mut:#5b6572;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171a;--fg:#e8eaed;--card:#1d2126;--bd:#343a41;--ac:#5aa7f5;--mut:#9aa4b0}}
+:root[data-theme="dark"]{--bg:#14171a;--fg:#e8eaed;--card:#1d2126;--bd:#343a41;--ac:#5aa7f5;--mut:#9aa4b0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,"Noto Sans Thai",sans-serif;line-height:1.5}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px}
+h1{font-size:1.4rem;margin:0 0 4px}
+.brand{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:16px 20px;border-radius:16px;margin-bottom:18px;background:linear-gradient(110deg,#0a3d91 0%,#1565d8 65%,#ffc928 100%);color:#fff;box-shadow:0 4px 14px rgba(10,61,145,.3)}
+.brand b{font-size:1.7rem;letter-spacing:.05em;font-weight:800}
+.brand b i{font-style:normal;color:#ffd84d}
+.brand span{font-size:1rem;font-weight:600;background:rgba(255,255,255,.22);padding:3px 14px;border-radius:999px}
+#brand{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:16px;font-weight:700;font-size:1rem;color:#0a3d91}
+#stage.mini #brand{display:none}
+p.s{color:var(--mut);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:14px}
+textarea{width:100%;min-height:200px;font:15px ui-monospace,monospace;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:10px}
+label{display:block;font-size:.9rem;color:var(--mut);margin-bottom:4px}
+input[type=number],select{width:100%;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);font-size:1rem}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.chk{display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--fg)}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--fg);padding:10px 16px}
+button.p{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600;width:100%;padding:14px;font-size:1.1rem}
+#info{color:var(--mut);font-size:.9rem;margin-top:8px}
+#stage{position:fixed;inset:0;background:#fff;color:#000;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:10;padding:env(safe-area-inset-top,0px) 12px env(safe-area-inset-bottom,0px)}
+#stage.on{display:flex}
+#bc{--qs:68;width:min(calc(var(--qs)*1vh),92vw);height:min(calc(var(--qs)*1vh),92vw);background:#fff}
+#num{font:700 clamp(1.4rem,4vw,2.4rem) ui-monospace,monospace;margin-top:10px;letter-spacing:.05em}
+#cnt{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:16px;font-size:1.1rem;color:#333}
+#bar{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#bar button{background:#eef0f3;color:#000;border-color:#c5cad1}
+#prog{position:absolute;top:0;left:0;height:5px;background:#0b6bcb;width:0}
+#stage.mini{inset:auto 12px 12px auto;width:300px;height:auto;padding:30px 8px 8px;border:1px solid #c5cad1;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.35);overflow:hidden}
+#stage.mini #bc{width:260px;height:260px}
+#stage.mini #num{font-size:1rem;margin-top:6px}
+#stage.mini #cnt{top:8px;left:12px;font-size:.85rem}
+#stage.mini #bar{position:static;margin-top:8px;gap:6px}
+#stage.mini #bar button{padding:6px 10px;font-size:.8rem}
+#stage.mini #smaller,#stage.mini #bigger{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><b>BEST <i>Express</i></b><span>สาขาท่าข้าม</span></div>
+  <h1>แสดง QR Code อัตโนมัติ</h1>
+  <p class="s">วางเลขพัสดุ บรรทัดละ 1 เลข แล้วให้มือถือสแกนจากหน้าจอคอม</p>
+  <div class="card">
+    <label for="list">รายการเลขพัสดุ</label>
+    <textarea id="list" placeholder="วางเลขพัสดุที่นี่ เช่น&#10;BEST1234567890&#10;BEST1234567891"></textarea>
+    <div id="info">0 รายการ</div>
+  </div>
+  <div class="card">
+    <div class="row">
+      <div><label for="sec">เวลาต่ออัน (วินาที)</label><input id="sec" type="number" min="0.5" step="0.5" value="2"></div>
+      <div><label for="gap">เว้นว่างระหว่างอัน (วินาที)</label><input id="gap" type="number" min="0" step="0.1" value="0.4"></div>
+      <div><label for="fmt">ความทนทาน QR</label>
+        <select id="fmt"><option value="M">ปานกลาง (M)</option><option value="L">ต่ำ (L) ภาพเล็กกว่า</option><option value="Q">สูง (Q)</option></select></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="dedupe" checked> ตัดเลขซ้ำออก</label>
+    <label for="size" style="margin-top:14px">ขนาด QR: <b><span id="sv">68</span>%</b> ของความสูงหน้าจอ</label>
+    <input id="size" type="range" min="20" max="85" step="1" value="68" style="width:100%">
+  </div>
+  <button class="p" id="go">เริ่มแสดง QR Code</button>
+  <p class="s" style="margin-top:14px">วิธีใช้: วางมือถือบนขาตั้งหันเข้าจอ เปิดแอปในโหมดสแกน แล้วกดเริ่ม ปุ่มลัด: Space หยุด/เล่นต่อ, ลูกศรซ้ายขวา ย้อน/ข้าม, Esc ออก</p>
+</div>
+
+<div id="stage">
+  <div id="prog"></div>
+  <div id="cnt"></div>
+  <div id="brand">BEST Express · สาขาท่าข้าม</div>
+  <svg id="bc"></svg>
+  <div id="num"></div>
+  <div id="bar">
+    <button id="prev">ย้อน</button>
+    <button id="pause">หยุด</button>
+    <button id="next">ข้าม</button>
+    <button id="mini">ย่อหน้าต่าง</button>
+    <button id="smaller">QR เล็กลง</button>
+    <button id="bigger">QR ใหญ่ขึ้น</button>
+    <button id="stop">ออก</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var items=[],idx=0,timer=null,paused=false,wl=null;
+
+  function parse(){
+    var a=$('list').value.split(/[\r\n,;\t ]+/).map(function(s){return s.trim()}).filter(Boolean);
+    if($('dedupe').checked){a=a.filter(function(v,i){return a.indexOf(v)===i})}
+    return a;
+  }
+  function upd(){$('info').textContent=parse().length+' รายการ'}
+  $('list').addEventListener('input',upd);
+  $('dedupe').addEventListener('change',upd);
+
+  function draw(code){
+    try{
+      var q=qrcode(0,$('fmt').value);q.addData(code);q.make();
+      var n=q.getModuleCount(),m=4,t=n+m*2,s='';
+      for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(q.isDark(r,c))s+='<rect x="'+(c+m)+'" y="'+(r+m)+'" width="1" height="1"/>';
+      $('bc').setAttribute('viewBox','0 0 '+t+' '+t);
+      $('bc').setAttribute('shape-rendering','crispEdges');
+      $('bc').innerHTML='<rect width="'+t+'" height="'+t+'" fill="#fff"/><g fill="#000">'+s+'</g>';
+      return true;
+    }catch(e){
+      $('bc').innerHTML='';
+      return false;
+    }
+  }
+  function show(i){
+    clearTimeout(timer);
+    if(i>=items.length){finish();return}
+    if(i<0)i=0;
+    idx=i;
+    var ok=draw(items[i]);
+    $('bc').style.visibility='visible';
+    $('num').textContent=items[i]+(ok?'':' (สร้าง QR ไม่ได้ ตรวจรูปแบบเลข)');
+    $('cnt').textContent=(i+1)+' / '+items.length;
+    var ms=Math.max(500,parseFloat($('sec').value||2)*1000);
+    var gap=Math.max(0,parseFloat($('gap').value||0)*1000);
+    var p=$('prog');p.style.transition='none';p.style.width='0';
+    void p.offsetWidth;p.style.transition='width '+ms+'ms linear';p.style.width='100%';
+    if(paused)return;
+    timer=setTimeout(function(){
+      $('bc').style.visibility='hidden';
+      timer=setTimeout(function(){show(idx+1)},gap);
+    },Math.max(100,ms-gap));
+  }
+  function finish(){
+    clearTimeout(timer);
+    $('bc').innerHTML='';
+    $('num').textContent='เสร็จสิ้น แสดงครบ '+items.length+' รายการ';
+    $('cnt').textContent='';
+    $('prog').style.width='0';
+  }
+  function start(){
+    items=parse();
+    if(!items.length){alert('กรุณาวางเลขพัสดุก่อน');return}
+    paused=false;$('pause').textContent='หยุด';
+    $('stage').classList.add('on');
+    try{if(navigator.wakeLock){navigator.wakeLock.request('screen').then(function(l){wl=l}).catch(function(){})}}catch(e){}
+    try{if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(function(){})}catch(e){}
+    show(0);
+  }
+  function stop(){
+    clearTimeout(timer);
+    $('stage').classList.remove('on','mini');$('mini').textContent='ย่อหน้าต่าง';
+    try{if(wl){wl.release();wl=null}}catch(e){}
+    try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}
+  }
+  function toggle(){
+    paused=!paused;
+    $('pause').textContent=paused?'เล่นต่อ':'หยุด';
+    if(paused){clearTimeout(timer);$('prog').style.transition='none'}else{show(idx)}
+  }
+  function setSize(v){
+    v=Math.max(20,Math.min(85,Math.round(v)));
+    $('size').value=v;$('sv').textContent=v;
+    $('bc').style.setProperty('--qs',v);
+  }
+  $('size').addEventListener('input',function(){setSize(+this.value)});
+  $('smaller').onclick=function(){setSize(+$('size').value-5)};
+  $('bigger').onclick=function(){setSize(+$('size').value+5)};
+  setSize(68);
+  function toggleMini(){
+    var m=$('stage').classList.toggle('mini');
+    $('mini').textContent=m?'ขยายเต็มจอ':'ย่อหน้าต่าง';
+    try{
+      if(m){if(document.fullscreenElement)document.exitFullscreen()}
+      else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(function(){});
+    }catch(e){}
+  }
+  $('mini').onclick=toggleMini;
+  $('go').onclick=start;
+  $('stop').onclick=stop;
+  $('pause').onclick=toggle;
+  $('next').onclick=function(){show(idx+1)};
+  $('prev').onclick=function(){show(idx-1)};
+  document.addEventListener('keydown',function(e){
+    if(!$('stage').classList.contains('on'))return;
+    if(e.code==='Space'){e.preventDefault();toggle()}
+    else if(e.key==='ArrowRight')show(idx+1);
+    else if(e.key==='ArrowLeft')show(idx-1);
+    else if(e.key==='Escape')stop();
+    else if(e.key==='+'||e.key==='=')setSize(+$('size').value+5);
+    else if(e.key==='-')setSize(+$('size').value-5);
+    else if(e.key==='m'||e.key==='M')toggleMini();
+  });
+  upd();
+})();
+</script>
+</body>
+</html>
